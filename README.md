@@ -84,6 +84,13 @@ The CLI writes to a private SQLite database. Docket has no listening port.
 Read the [trust boundaries](SECURITY.md) before connecting a remote server
 or sharing a machine.
 
+## Give your agent the skill
+
+Once the CLI and service are set up, point your agent's skill loader at
+[`skills/docket/`](skills/docket/) or give it [SKILL.md](skills/docket/SKILL.md)
+directly. The file stands alone. It covers choosing a schedule, handing work
+to another session and checking a reminder whose reply was lost.
+
 ## Disposable runs
 
 Set `DOCKET_OWNER` to a unique run ID when launching workers. When the run
