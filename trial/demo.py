@@ -102,7 +102,8 @@ def verify(digest):
     return messages, wake
 
 
-options = ("--busy", "--schedules", "--recovery", "--storage", "--receivers", "--permissions")
+options = ("--busy", "--schedules", "--recovery", "--storage", "--receivers", "--permissions",
+           "--contract", "--pi")
 if len(sys.argv) > 2 or (sys.argv[1:] and sys.argv[1] not in options):
     sys.exit("Usage: ./demo [" + " | ".join(options) + "]")
 scenario = sys.argv[1] if sys.argv[1:] else "handoff"
@@ -111,6 +112,14 @@ os.environ.update(PATH="/src/bin:" + os.environ["PATH"], DOCKET_HOME="/tmp/docke
                   OPENCODE_PASSWORD=secrets.token_hex(24), FIXTURE_KEY="test",
                   OPENCODE_DISABLE_AUTOUPDATE="1", OPENCODE_DISABLE_MODELS_FETCH="1")
 service = ["docket", "serve", "--port", "63905"]
+if scenario == "--pi":
+    import pi_trial
+    pi_trial.replay(started)
+    sys.exit(0)
+if scenario == "--contract":
+    import contract
+    contract.replay(started, service)
+    sys.exit(0)
 if scenario == "--permissions":
     import permissions
     permissions.replay(started, service)

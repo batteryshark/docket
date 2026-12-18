@@ -2,9 +2,13 @@
 
 ## Switching versions
 
-This edition replaces the earlier HTTP service, MCP server and panel with
+**From 0.4:** stop the service and update the service and CLI together.
+Start `docket serve` with the same home and routes. It adds a nullable owner
+to existing jobs; their schedules and destinations stay in place.
+
+**From the earlier HTTP/MCP release:** this edition replaces the HTTP service, MCP server and panel with
 a CLI and a foreground process sharing a local database. It doesn't install
-a system service. The supported target is Linux with the OpenCode receiver.
+a system service. The supported target is Linux.
 
 Use the earlier release to inspect outstanding work before switching. Resolve
 any ambiguous deliveries there. Use a new `DOCKET_HOME` and recreate only
@@ -59,6 +63,50 @@ destination ID when crossing servers.
 The CLI and service still run on the Docket host. Docket sends observations,
 not files. The lab session needs its own way to reach `release.zip`.
 
+## Pi
+
+Use a persistent local Pi session running the
+[pi-a2a extension](https://github.com/batteryshark/pi-a2a/tree/166ccec5b75a7da9ac72d39c3614ab2dd819c5df).
+The [offline demo](../trial/README.md#pi) uses Pi 1.10.0, Node.js 24 and
+pi-a2a 0.2.0 at that revision. Only this receiver needs Node on the service
+`PATH`. The service and Pi must share a Linux account, PID namespace and
+private mailbox. Set `PI_A2A_STATE` for Pi to the same absolute directory
+as `mailbox`. For example, with the companion checked out at `/opt/pi-a2a`:
+
+```sh
+export PI_A2A_STATE="$HOME/.local/state/pi-a2a"
+pi -e /opt/pi-a2a
+```
+
+In `DOCKET_HOME/config.toml`, substitute your actual paths:
+
+```toml
+[receivers.gym]
+handler = "pi"
+companion = "/opt/pi-a2a/cli.mjs"
+mailbox = "/home/example/.local/state/pi-a2a"
+```
+
+Start `docket serve` without `--port`. In Pi's shell, run
+`docket after 5m --via gym --then 'Check the score.'` The CLI uses
+`PI_SESSION_ID`. From another session, add `--to pi/SESSION_ID`. Registration
+pins the mailbox and target; it doesn't reserve the process or start Pi.
+Use a live persistent recipient when the notice comes due. A stopped or
+nonpersistent target can reject the notice, ending the schedule.
+
+Docket sends one queued, no-reply notice via the companion's machine v1
+protocol (`caller=docket`, `id` from `show`). The complete notice, including
+the header and observation, must fit 32,768 UTF-8 bytes. Admission alone
+doesn't count. While Pi is busy, Docket checks status about every ten seconds
+for up to five minutes from notice creation. Only `consumed` with
+`saved_exact` proves intake. Missing proof can leave `uncertain` even if
+Pi later saves the message. Use `docket recheck ID` to look again by the
+original key. Keep the mailbox and transcript available for recovery.
+
+For short-lived workers, follow the companion's registry limits (128 sessions
+including offline entries at the tested revision). Prefer a persistent recipient
+for a long series of campaigns. Cancelling Docket jobs doesn't prune Pi's registry.
+
 ## Choosing a schedule
 
 ```sh
@@ -99,6 +147,7 @@ abandoned review. A new subscription starts with no remembered names.
 ```sh
 docket list                   # current working directory
 docket list --group upkeep    # a named group instead
+docket list --owner run-42    # all groups tagged at creation with DOCKET_OWNER=run-42
 docket list --all             # all groups, including delivery problems
 docket list --all --history   # also accepted, expired, closed and cancelled
 docket show ID                # observations, recipient, notices and receipts
@@ -106,7 +155,7 @@ docket cancel ID              # stop future checks or a still-unsent notice
 docket recheck ID             # look for an uncertain receipt without resending
 ```
 
-Use the full registration ID. Client commands accept `--json`. If you lose
+Use the full registration ID. Client commands support [JSON v1](json.md). If you lose
 the registration output, check history first. Repeating a registration
 creates another job.
 
@@ -119,20 +168,24 @@ can delay unrelated jobs.
 
 - `waiting` means a check or reminder is scheduled. `ready` means the exact
   notice is saved. A successful cancellation prevents future sends.
-- `sending` is committed before network I/O. Cancellation is refused from
+- `sending` is committed before contacting the receiver. Cancellation is refused from
   this point because the message may have arrived. A connection failure
   before sending permits a retry.
 - `checking` means looking for a receipt. After an interrupted send, Docket
-  checks the original inbox and then the transcript for the saved ID and text.
+  checks the OpenCode inbox and transcript for the saved ID and text, or
+  asks the Pi companion for status by the original notice key.
   If a receiver is missing or its address changed, restore its original
   configuration and restart Docket.
-- `accepted` means OpenCode took the message. A queued item may still need
+- `accepted` means OpenCode took the message or Pi saved it. A queued item may still need
   a later turn after a receiver restart. Check the session and actual work.
 - `failed` means explicit rejection. Check the session ID and credentials.
   `uncertain` means Docket couldn't verify the outcome. Inspect the original
   session and effects before making another request. `recheck` only looks
   up the existing notice. A matching receipt allows a recurring schedule
   to continue.
+- `expired` is a silent final miss; `closed` ends a notes subscription;
+  `cancelled` stops future work. `unsupported` parks an unfamiliar schedule
+  without sending. Cancel it before recreating it with compatible software.
 
 An old backup may list jobs that have since fired or been cancelled.
 Use SQLite's backup facility for a consistent copy. Inspect it separately

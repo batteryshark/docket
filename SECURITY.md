@@ -10,7 +10,7 @@ The CLI and service open the same local SQLite database. Docket doesn't
 listen for network requests. There is no Docket API token, per-agent
 authorization or isolation between projects. A process running as the
 same user can inspect, create, change or cancel jobs, replace configuration
-and direct future messages. Groups are filters, not access controls.
+and direct future messages. Groups and owner labels are filters, not access controls.
 
 Run Docket as an unprivileged user. Use separate accounts, state directories
 and receiver credentials for workloads that must not control each other.
@@ -50,6 +50,18 @@ The service reads receiver passwords from its environment. Configuration
 names the variable, not its value. A configuration writer can change the
 endpoint and which environment variable supplies its password. Only expose
 credentials that the service needs.
+
+### Optional Pi companion
+
+Configuring a Pi receiver authorizes Docket to run the named JavaScript
+file as the service account. Trust the Node executable, companion checkout,
+Pi extension and their parent directories. Docket passes a JSON frame on
+stdin and sets `PI_A2A_STATE` in a fresh child environment. The mailbox
+and transcript contain plaintext instructions. Keep them private and
+stable: the pinned address is a filesystem path, not proof of the identity
+of a replacement mailbox at that path. Reserve the `docket` caller label
+in that mailbox for Docket. A status lookup identifies a message by account,
+caller and notice ID; it cannot compare the original text independently.
 
 ## Network boundary
 

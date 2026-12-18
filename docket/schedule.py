@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS receivers (
     name TEXT PRIMARY KEY, handler TEXT NOT NULL, address TEXT NOT NULL, is_default INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS jobs (
-    id TEXT PRIMARY KEY, created REAL NOT NULL, group_name TEXT NOT NULL,
+    id TEXT PRIMARY KEY, created REAL NOT NULL, group_name TEXT NOT NULL, owner TEXT,
     receiver TEXT NOT NULL, destination TEXT NOT NULL,
     session TEXT NOT NULL, purpose TEXT NOT NULL,
     kind TEXT NOT NULL, subject TEXT, interval INTEGER, budget INTEGER NOT NULL,

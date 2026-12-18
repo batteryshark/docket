@@ -4,9 +4,10 @@ import re
 import tomllib
 
 from .opencode import OpenCode
+from .pi import Pi
 
 
-HANDLERS = {"opencode": OpenCode}
+HANDLERS = {"opencode": OpenCode, "pi": Pi}
 
 
 def load(home, port):
@@ -46,8 +47,11 @@ def configure(db, default, routes, port):
     active = {}
     with db:
         db.execute("BEGIN IMMEDIATE")
+        columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+        if "owner" not in columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN owner TEXT")
         # The original local-only database never stored the server port.
-        if "receiver" not in {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}:
+        if "receiver" not in columns:
             if port is None and db.execute("SELECT 1 FROM jobs LIMIT 1").fetchone():
                 raise ValueError("old jobs lack a receiver; first start with --port ORIGINAL_PORT "
                                  "before adding config.toml")

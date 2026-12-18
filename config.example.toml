@@ -11,3 +11,9 @@ password_env = "OPENCODE_PASSWORD"
 # handler = "opencode"
 # url = "https://code.example.org"
 # password_env = "LAB_OPENCODE_PASSWORD"
+
+# Optional local Pi receiver. Use the same mailbox as the pi-a2a extension.
+# [receivers.gym]
+# handler = "pi"
+# companion = "/opt/pi-a2a/cli.mjs"
+# mailbox = "/home/example/.local/state/pi-a2a"

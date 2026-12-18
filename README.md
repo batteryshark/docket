@@ -36,6 +36,9 @@ demo checks the answer against the original bytes.
 The provider is scripted. The shell commands, database and inbox are real.
 After the image build, the [demos](trial/README.md) run with networking disabled.
 
+Using Pi? The optional [Pi receiver](docs/operations.md#pi) queues notices
+for a running, persistent session through `pi-a2a`.
+
 ## Run it with OpenCode
 
 You'll need Linux, Python 3.11 or newer, and an existing OpenCode server
@@ -81,6 +84,13 @@ The CLI writes to a private SQLite database. Docket has no listening port.
 Read the [trust boundaries](SECURITY.md) before connecting a remote server
 or sharing a machine.
 
+## Disposable runs
+
+Set `DOCKET_OWNER` to a unique run ID when launching workers. When the run
+ends, `docket list --owner RUN_ID --json` finds its outstanding work across
+directories, groups and recipients. The harness decides what to cancel.
+See the [v1 JSON contract and cleanup procedure](docs/json.md).
+
 ## What can I count on?
 
 `watch` checks a condition. `every` deliberately requests a model turn each
@@ -88,10 +98,10 @@ time. There are also one-shot alarms and a bounded subscription for review
 notes. See [commands and recovery](docs/operations.md).
 
 Restarting Docket resumes outstanding work from disk. If it loses a reply
-while sending a notice, it looks for the original in the recipient's inbox
-and transcript. If it can't establish what happened, it leaves the job
-`uncertain` for inspection. **Acceptance proves that OpenCode took the
-message.** Check the actual result to find out whether the agent did the job.
+while sending a notice, it looks for the original receipt. If it can't
+establish what happened, it leaves the job `uncertain` for inspection.
+**Acceptance proves intake.** Check the actual result to find out whether
+the agent did the job.
 
 ## License
 

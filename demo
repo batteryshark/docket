@@ -2,6 +2,8 @@
 # Only loopback, a disposable home, this checkout read-only, no provider accounts.
 set -eu
 cd "$(dirname "$0")"
+image=docket-demo:2.6.3
+if [ "${1:-}" = --pi ]; then image=docket-pi-demo:1.10.0; fi
 exec docker run --rm --pull never --read-only --network none --cap-drop ALL \
   --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,size=128m,mode=1777 \
-  -v "$PWD:/src:ro" docket-demo:2.6.3 "$@"
+  -v "$PWD:/src:ro" "$image" "$@"
