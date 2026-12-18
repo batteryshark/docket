@@ -3,8 +3,8 @@ import os
 import re
 import tomllib
 
-from .opencode import OpenCode
-from .pi import Pi
+from .handlers.opencode import OpenCode
+from .handlers.pi import Pi
 
 
 HANDLERS = {"opencode": OpenCode, "pi": Pi}

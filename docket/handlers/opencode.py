@@ -7,7 +7,7 @@ import os
 import re
 from urllib.parse import urlsplit
 
-from .schedule import Offline
+from ..schedule import Offline
 
 
 class OpenCode:
