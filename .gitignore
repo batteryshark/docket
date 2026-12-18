@@ -1,9 +1,11 @@
-node_modules/
 __pycache__/
 *.py[cod]
-*.pyc
-.DS_Store
-*.log
 .venv/
+build/
+dist/
+*.egg-info/
 .pytest_cache/
-wt/
+.DS_Store
+.env
+config.toml
+docket.db*

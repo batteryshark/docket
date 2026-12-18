@@ -4,16 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "docket"
-version = "0.3.0"
-description = "Local schedule service that wakes an agent session."
+version = "0.4.0"
+description = "Schedule reminders and file watches for existing agent sessions."
 requires-python = ">=3.11"
-dependencies = [
-  "tzlocal>=5.0; sys_platform == 'win32'",
-  "tzdata; sys_platform == 'win32'",
-]
+license = "MIT"
+license-files = ["LICENSE", "RIGHTS.md"]
 
 [project.scripts]
-docket = "docket.cli:main"
+docket = "docket.__main__:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["docket"]

@@ -2,81 +2,97 @@
 
 <img src="assets/docket-mark.png" alt="Docket alarm-clock mascot" width="180">
 
-Docket is a local scheduler that wakes an existing agent session later without keeping a model running to poll. It provides timers, alarms, bounded recurring schedules and watches through a CLI, loopback HTTP API and stdio MCP server. Schedules persist in SQLite independently of the agent host; Docket must be running and the target host available to deliver them.
+Your agent is waiting for a download. It has the URL, the expected checksum
+and a perfectly good reason to come back when the file is ready. Why keep
+asking a model if the file exists?
 
-## Requirements
+```sh
+docket watch release.zip --every 5m --checks 12 --notify-expiry \
+  --then 'Compare the SHA-256 with SHA256SUMS before unpacking the release.'
+```
 
-- Python 3.11+ on macOS, Linux or Windows.
-- A compatible local OpenCode host and an existing session for delivery. See [host setup](docs/host-setup.md).
-- Windows requires `tzlocal` and `tzdata`, installed by pip below.
+Docket checks the file locally. The agent can keep working, go idle or hand
+the next step to another session. When the file appears, Docket queues the
+instruction and what it observed. A busy session finishes its current turn first.
 
-## Install
+That example allows twelve filesystem checks and one wake. If the file is
+still missing on the last check, `--notify-expiry` tells the session what
+Docket saw and that it stopped looking. Leave the flag off for silent expiry.
+
+## Try it without an account
+
+With Docker, from this checkout:
+
+```sh
+docker build -t docket-demo:2.6.3 - < trial/Dockerfile
+./demo
+```
+
+The demo starts two stock OpenCode sessions. One registers a watch and
+finishes. The demo kills Docket, stops OpenCode, restarts both and renames
+the completed download into place. The other session runs `sha256sum`. The
+demo checks the answer against the original bytes.
+
+The provider is scripted. The shell commands, database and inbox are real.
+After the image build, the [demos](trial/README.md) run with networking disabled.
+
+## Run it with OpenCode
+
+You'll need Linux, Python 3.11 or newer, and an existing OpenCode server
+and session. The receiver was tested with stock OpenCode 2.6.3. Docket uses
+the Python standard library at runtime.
+
+**Upgrading from the earlier HTTP/MCP release?** This is a rewrite with a
+different CLI and database. Start with a fresh state directory. See
+[switching versions](docs/operations.md#switching-versions) before replacing a running installation.
 
 ```sh
 git clone https://github.com/batteryshark/docket.git
 cd docket
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
-docket --help
+export PATH="$PWD/bin:$PATH"
 ```
 
-On Windows, use `python -m venv .venv` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Unix users can also run `python3 -m docket` directly from the checkout without installing dependencies.
+Make `docket` available on the agent's `PATH` too. Alternatively, install
+the CLI in a virtual environment with `python -m pip install .`.
 
-## Quick start
+1. Give Docket's service process the same `OPENCODE_PASSWORD` as your local
+   OpenCode server. Start the foreground service with the server's actual port:
 
-Start the scheduler:
+   ```sh
+   docket serve --port 63905
+   ```
 
-```sh
-docket serve
-```
+2. In an OpenCode session, ask the agent to run:
 
-It listens at `http://127.0.0.1:8768`; Ctrl-C stops it. Do not run it alongside an installed Docket daemon. After [configuring the delivery host](docs/host-setup.md), use another terminal and replace the example session ID with an existing one:
+   ```sh
+   docket after 2m --then 'Check the build log and summarize any errors.'
+   ```
 
-```sh
-docket timer --in 20m --session ses_example --reason "check progress"
-docket list
-docket occurrences
-docket cancel ITEM_ID
-```
+   Docket uses the shell's `OPENCODE_SESSION_ID`. To hand off to another
+   existing session, add `--to ses_…`. For a second server, configure a
+   [named receiver](docs/operations.md#multiple-servers) and add `--via NAME`.
 
-Use the item ID returned by `timer` for cancellation. Delivery means the host saved the matching wake message, not that the agent completed the requested work. Cancellation cannot undo a message already consumed. See [delivery status and recovery](docs/delivery-status.md).
+3. From the same directory and OS account, run `docket list`. Use the
+   returned ID with `docket show ID` or `docket cancel ID`. To see completed
+   work across directories, run `docket list --all --history`.
 
-## Configuration
+The CLI writes to a private SQLite database. Docket has no listening port.
+**Anything running as your user can schedule instructions for your agents.**
+Read the [trust boundaries](SECURITY.md) before connecting a remote server
+or sharing a machine.
 
-| Setting | Purpose |
-| --- | --- |
-| `DOCKET_HOME` | Private state directory; default `~/.docket` on Unix or `%LOCALAPPDATA%\Docket` on Windows |
-| `DOCKET_DELIVERY_HOST` | `auto`, `opencode`, `openchamber-paired` or `openchamber-unpaired`; pairing state takes precedence |
-| `DOCKET_URL`, `DOCKET_TOKEN` | Override API discovery for CLI/MCP clients |
-| `DOCKET_PYTHON` | Interpreter used by the Unix `bin/docket` launcher |
+## What can I count on?
 
-Keep state and credentials out of source control. Changing `DOCKET_HOME` selects a different store; it does not migrate schedules. For persistent operation, follow the [platform service guide](docs/services.md). macOS and Linux installation start the service; Windows installation registers a task but does not start it.
+`watch` checks a condition. `every` deliberately requests a model turn each
+time. There are also one-shot alarms and a bounded subscription for review
+notes. See [commands and recovery](docs/operations.md).
 
-## Key commands
-
-```sh
-docket alarm --at 09:00 --session ses_example --reason "review"
-docket recurring --every 15m --count 4 --session ses_example --reason "check again"
-docket watch --help
-docket list --status all
-docket reconcile ITEM_ID --json
-docket service status
-docket mcp
-```
-
-Recurring schedules require a count or expiry; missed intervals coalesce. Watches require an expiry and support file appearance/stability, process completion, URL availability and session idle. Docket sends messages; it does not execute shell commands. MCP exposes creation, listing and cancellation through the running API.
-
-## Documentation
-
-- [CLI and MCP usage](docs/usage.md)
-- [Host setup](docs/host-setup.md) and [OpenChamber pairing](docs/pairing.md)
-- [Service installation and maintenance](docs/services.md)
-- [Delivery status and recovery](docs/delivery-status.md)
-- [Optional Pi adapter](docs/pi.md)
-- [Optional check-ins](docs/check-ins.md), [event notices](docs/TOWER.md) and [refresh schedules](docs/tower-refresh.md)
-- [Optional OpenChamber panel](openchamber/README.md)
+Restarting Docket resumes outstanding work from disk. If it loses a reply
+while sending a notice, it looks for the original in the recipient's inbox
+and transcript. If it can't establish what happened, it leaves the job
+`uncertain` for inspection. **Acceptance proves that OpenCode took the
+message.** Check the actual result to find out whether the agent did the job.
 
 ## License
 
-[MIT](LICENSE). See [RIGHTS.md](RIGHTS.md) for artwork scope and third-party notices. The comic marks are AI-generated artwork offered under MIT to the extent applicable, without a claim of exclusive copyright in AI output.
+[MIT](LICENSE). See [RIGHTS.md](RIGHTS.md) for the scope of the artwork license.

@@ -1,0 +1,13 @@
+# Install as DOCKET_HOME/config.toml with mode 0600. Credentials belong in the service environment.
+default = "local"
+
+[receivers.local]
+handler = "opencode"
+url = "http://127.0.0.1:63905"
+password_env = "OPENCODE_PASSWORD"
+
+# Add a second OpenCode instance when needed.
+# [receivers.lab]
+# handler = "opencode"
+# url = "https://code.example.org"
+# password_env = "LAB_OPENCODE_PASSWORD"
