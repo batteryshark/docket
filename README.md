@@ -101,8 +101,8 @@ See the [v1 JSON contract and cleanup procedure](docs/json.md).
 ## What can I count on?
 
 `watch` checks a condition. `every` deliberately requests a model turn each
-time. There are also one-shot alarms and a bounded subscription for review
-notes. See [commands and recovery](docs/operations.md).
+time. `after` and `at` are one-shot alarms, and `notes` is a bounded
+subscription for review notes. See [commands and recovery](docs/operations.md).
 
 Restarting Docket resumes outstanding work from disk. If it loses a reply
 while sending a notice, it looks for the original receipt. If it can't
