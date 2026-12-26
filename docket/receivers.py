@@ -3,11 +3,11 @@ import os
 import re
 import tomllib
 
-from .handlers.opencode import OpenCode
+from .handlers.opencode import OpenChamber, OpenCode
 from .handlers.pi import Pi
 
 
-HANDLERS = {"opencode": OpenCode, "pi": Pi}
+HANDLERS = {"opencode": OpenCode, "openchamber": OpenChamber, "pi": Pi}
 
 
 def load(home, port):
@@ -15,7 +15,8 @@ def load(home, port):
     if port is not None:
         if path.exists():
             raise ValueError(f"remove --port to use {path}")
-        config = {"receivers": {"local": {"handler": "opencode", "url": f"http://127.0.0.1:{port}"}}}
+        kind = "openchamber" if os.getenv("OPENCHAMBER_UI_PASSWORD_FILE") and not os.getenv("OPENCODE_PASSWORD") else "opencode"
+        config = {"receivers": {"local": {"handler": kind, "url": f"http://127.0.0.1:{port}"}}}
     else:
         if not path.exists():
             raise ValueError(f"create {path} (see config.example.toml) or use --port for local OpenCode")
